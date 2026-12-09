@@ -2,57 +2,51 @@ package me.mubioh.bedrockcoordinates.client;
 
 import me.mubioh.bedrockcoordinates.client.gui.CoordinatesDisplay;
 import me.mubioh.bedrockcoordinates.config.CoordinateConfig;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 public class BedrockCoordinatesClient implements ClientModInitializer {
 
-    private static final String MOD_ID = "bedrockcoordinates";
-    private static final Identifier HUD_ID = Identifier.of(MOD_ID, "display");
+    public static final String MOD_ID = "bedrockcoordinates";
+    private static final Identifier HUD_ID = Identifier.fromNamespaceAndPath(MOD_ID, "display");
 
-    private static KeyBinding toggleModeKey;
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.parse("key.categories.bedrockcoordinates"));
+
+    private static KeyMapping toggleModeKey;
 
     @Override
     public void onInitializeClient() {
         CoordinateConfig.load();
+
         HudElementRegistry.addLast(HUD_ID, new CoordinatesDisplay());
 
-        toggleModeKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.bedrockcoordinates.toggle_mode",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_B,
-                KeyBinding.Category.create(
-                        Identifier.of(MOD_ID, "keybinds")
-                )
-        ));
+        toggleModeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping
+                ( "key.bedrockcoordinates.toggle_mode", InputConstants.KEY_B, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (toggleModeKey.wasPressed()) {
+            while (toggleModeKey.consumeClick()) {
                 var mode = CoordinateConfig.instance().toggleDisplayMode();
                 CoordinateConfig.save();
 
-                if (client.getToastManager() != null) {
-
-                    Text title = Text.translatable("bedrockcoordinates.toast.title");
-
-                    Text description = Text.translatable(
+                if (client.gui.toastManager() != null) {
+                    Component title = Component.translatable("bedrockcoordinates.toast.title");
+                    Component description = Component.translatable(
                             "bedrockcoordinates.mode_switched",
-                            Text.translatable(mode == CoordinateConfig.DisplayMode.BLOCK
+                            Component.translatable(mode == CoordinateConfig.DisplayMode.BLOCK
                                     ? "bedrockcoordinates.mode.block"
                                     : "bedrockcoordinates.mode.xyz")
                     );
 
-                    client.getToastManager().add(
+                    client.gui.toastManager().addToast(
                             new SystemToast(
-                                    SystemToast.Type.PERIODIC_NOTIFICATION,
+                                    SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
                                     title,
                                     description
                             )
