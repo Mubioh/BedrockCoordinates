@@ -1,4 +1,4 @@
 {
-  "showCoordinates": false,
-  "displayMode": "XYZ"
+  "showCoordinates": true,
+  "displayMode": "BLOCK"
 }
